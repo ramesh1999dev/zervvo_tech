@@ -1,0 +1,86 @@
+@host = http://localhost:3000
+@token = PASTE_TOKEN_HERE
+
+### Health
+GET {{host}}/health
+
+### Register
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "ramesh",
+  "email": "ramesh@example.com",
+  "password": "secret123",
+  "role": "admin"
+}
+
+### Login
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "ramesh@example.com",
+  "password": "secret123"
+}
+
+### Me
+GET {{host}}/api/auth/me
+Authorization: Bearer {{token}}
+
+### Create author
+POST {{host}}/api/authors
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "George Orwell",
+  "bio": "English novelist and essayist"
+}
+
+### List authors
+GET {{host}}/api/authors
+
+### Create book
+POST {{host}}/api/books
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "1984",
+  "description": "Dystopian novel",
+  "publishedYear": 1949,
+  "authorId": 1
+}
+
+### List books
+GET {{host}}/api/books
+
+### Update book
+PUT {{host}}/api/books/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "publishedYear": 1950
+}
+
+### Delete book
+DELETE {{host}}/api/books/1
+Authorization: Bearer {{token}}
+
+### Protected + rate-limited demo (call >10x/min to hit 429)
+GET {{host}}/api/protected/data
+Authorization: Bearer {{token}}
+
+### Upload image
+POST {{host}}/api/upload
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=----Boundary
+
+------Boundary
+Content-Disposition: form-data; name="image"; filename="photo.jpg"
+Content-Type: image/jpeg
+
+< ./sample.jpg
+------Boundary--

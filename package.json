@@ -1,0 +1,37 @@
+{
+  "name": "jwt-rbac-backend",
+  "version": "1.0.0",
+  "description": "JWT-based auth, Authors/Books CRUD (PostgreSQL), Redis rate limiting, and image upload/processing.",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js"
+  },
+  "keywords": [
+    "jwt",
+    "express",
+    "postgresql",
+    "redis",
+    "rate-limit",
+    "bcrypt"
+  ],
+  "author": "Ramesh Kumar",
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-validator": "^7.1.0",
+    "ioredis": "^5.4.1",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.0.0",
+    "pg": "^8.12.0",
+    "pg-hstore": "^2.3.4",
+    "sequelize": "^6.37.3",
+    "sharp": "^0.33.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.4"
+  }
+}
