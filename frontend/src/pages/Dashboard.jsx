@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
-import { LogOut, BookOpen, UserCircle, Users, Upload, PlusCircle } from 'lucide-react';
+import { LogOut, BookOpen, UserCircle, Users, Upload, PlusCircle, Edit2, Trash2, Check, X } from 'lucide-react';
 
 export default function Dashboard() {
   const [user, setUser] = useState(null);
@@ -10,11 +10,17 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-  // Form states
+  // Create Form states
   const [newAuthor, setNewAuthor] = useState({ name: '', bio: '' });
   const [newBook, setNewBook] = useState({ title: '', description: '', publishedYear: '', authorId: '' });
   const [uploadFile, setUploadFile] = useState(null);
   const [uploadResult, setUploadResult] = useState(null);
+
+  // Edit states
+  const [editingAuthorId, setEditingAuthorId] = useState(null);
+  const [editAuthorData, setEditAuthorData] = useState({ name: '', bio: '' });
+  const [editingBookId, setEditingBookId] = useState(null);
+  const [editBookData, setEditBookData] = useState({ title: '', description: '', publishedYear: '', authorId: '' });
 
   useEffect(() => {
     fetchData();
@@ -45,32 +51,94 @@ export default function Dashboard() {
     navigate('/login');
   };
 
+  // ---- Author Actions ----
   const handleAddAuthor = async (e) => {
     e.preventDefault();
     try {
       await api.post('/authors', newAuthor);
       setNewAuthor({ name: '', bio: '' });
-      fetchData(); // Refresh list
+      fetchData();
     } catch (err) {
       alert(err.message);
     }
   };
 
+  const handleDeleteAuthor = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this author?')) return;
+    try {
+      await api.delete(`/authors/${id}`);
+      fetchData();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const startEditAuthor = (author) => {
+    setEditingAuthorId(author.id);
+    setEditAuthorData({ name: author.name, bio: author.bio || '' });
+  };
+
+  const handleSaveAuthor = async (id) => {
+    try {
+      await api.put(`/authors/${id}`, editAuthorData);
+      setEditingAuthorId(null);
+      fetchData();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  // ---- Book Actions ----
   const handleAddBook = async (e) => {
     e.preventDefault();
     try {
       await api.post('/books', {
         ...newBook,
-        publishedYear: parseInt(newBook.publishedYear, 10),
+        publishedYear: parseInt(newBook.publishedYear, 10) || null,
         authorId: parseInt(newBook.authorId, 10)
       });
       setNewBook({ title: '', description: '', publishedYear: '', authorId: '' });
-      fetchData(); // Refresh list
+      fetchData();
     } catch (err) {
       alert(err.message);
     }
   };
 
+  const handleDeleteBook = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this book?')) return;
+    try {
+      await api.delete(`/books/${id}`);
+      fetchData();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const startEditBook = (book) => {
+    setEditingBookId(book.id);
+    setEditBookData({
+      title: book.title,
+      description: book.description || '',
+      publishedYear: book.publishedYear || '',
+      authorId: book.authorId
+    });
+  };
+
+  const handleSaveBook = async (id) => {
+    try {
+      await api.put(`/books/${id}`, {
+        ...editBookData,
+        publishedYear: parseInt(editBookData.publishedYear, 10) || null,
+        authorId: parseInt(editBookData.authorId, 10)
+      });
+      setEditingBookId(null);
+      fetchData();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  // ---- Image Upload ----
   const handleUploadImage = async (e) => {
     e.preventDefault();
     if (!uploadFile) return;
@@ -116,9 +184,26 @@ export default function Dashboard() {
           ) : (
             <ul style={{ listStyle: 'none', maxHeight: '300px', overflowY: 'auto' }}>
               {authors.map(author => (
-                <li key={author.id} style={{ padding: '0.5rem 0', borderBottom: '1px solid var(--glass-border)' }}>
-                  <strong>{author.name}</strong>
-                  {author.bio && <p style={{ fontSize: '0.875rem', margin: 0 }}>{author.bio}</p>}
+                <li key={author.id} style={{ padding: '0.75rem 0', borderBottom: '1px solid var(--glass-border)' }}>
+                  {editingAuthorId === author.id ? (
+                    <div className="flex items-center gap-2">
+                      <input type="text" value={editAuthorData.name} onChange={e => setEditAuthorData({...editAuthorData, name: e.target.value})} style={{ padding: '0.25rem' }} />
+                      <input type="text" value={editAuthorData.bio} onChange={e => setEditAuthorData({...editAuthorData, bio: e.target.value})} style={{ padding: '0.25rem' }} placeholder="Bio" />
+                      <button onClick={() => handleSaveAuthor(author.id)} style={{ background: 'none', border: 'none', color: '#4ade80', cursor: 'pointer' }}><Check size={18} /></button>
+                      <button onClick={() => setEditingAuthorId(null)} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}><X size={18} /></button>
+                    </div>
+                  ) : (
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <strong>{author.name}</strong>
+                        {author.bio && <p style={{ fontSize: '0.875rem', margin: 0 }}>{author.bio}</p>}
+                      </div>
+                      <div className="flex gap-2">
+                        <button onClick={() => startEditAuthor(author)} style={{ background: 'none', border: 'none', color: 'var(--accent-color)', cursor: 'pointer' }}><Edit2 size={16} /></button>
+                        <button onClick={() => handleDeleteAuthor(author.id)} style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer' }}><Trash2 size={16} /></button>
+                      </div>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -135,13 +220,36 @@ export default function Dashboard() {
           ) : (
             <ul style={{ listStyle: 'none', maxHeight: '300px', overflowY: 'auto' }}>
               {books.map(book => (
-                <li key={book.id} style={{ padding: '0.5rem 0', borderBottom: '1px solid var(--glass-border)' }}>
-                  <strong>{book.title}</strong> 
-                  <span style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginLeft: '0.5rem' }}>
-                    ({book.publishedYear})
-                  </span>
-                  {book.description && <p style={{ fontSize: '0.875rem', margin: 0 }}>{book.description}</p>}
-                  <p style={{ fontSize: '0.75rem', color: 'var(--accent-color)', margin: 0 }}>By: {book.author?.name}</p>
+                <li key={book.id} style={{ padding: '0.75rem 0', borderBottom: '1px solid var(--glass-border)' }}>
+                  {editingBookId === book.id ? (
+                    <div className="flex flex-col gap-2">
+                      <input type="text" value={editBookData.title} onChange={e => setEditBookData({...editBookData, title: e.target.value})} style={{ padding: '0.25rem' }} />
+                      <select value={editBookData.authorId} onChange={e => setEditBookData({...editBookData, authorId: e.target.value})} style={{ padding: '0.25rem' }}>
+                        {authors.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                      </select>
+                      <div className="flex gap-2">
+                        <input type="number" value={editBookData.publishedYear} onChange={e => setEditBookData({...editBookData, publishedYear: e.target.value})} style={{ padding: '0.25rem', width: '80px' }} placeholder="Year" />
+                        <input type="text" value={editBookData.description} onChange={e => setEditBookData({...editBookData, description: e.target.value})} style={{ padding: '0.25rem', flex: 1 }} placeholder="Desc" />
+                        <button onClick={() => handleSaveBook(book.id)} style={{ background: 'none', border: 'none', color: '#4ade80', cursor: 'pointer' }}><Check size={18} /></button>
+                        <button onClick={() => setEditingBookId(null)} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}><X size={18} /></button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <strong>{book.title}</strong> 
+                        <span style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginLeft: '0.5rem' }}>
+                          ({book.publishedYear})
+                        </span>
+                        {book.description && <p style={{ fontSize: '0.875rem', margin: 0 }}>{book.description}</p>}
+                        <p style={{ fontSize: '0.75rem', color: 'var(--accent-color)', margin: 0 }}>By: {book.author?.name}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <button onClick={() => startEditBook(book)} style={{ background: 'none', border: 'none', color: 'var(--accent-color)', cursor: 'pointer' }}><Edit2 size={16} /></button>
+                        <button onClick={() => handleDeleteBook(book.id)} style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer' }}><Trash2 size={16} /></button>
+                      </div>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
